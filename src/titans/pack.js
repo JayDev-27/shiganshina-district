@@ -1,5 +1,5 @@
 import { vent } from './steam.js'
-import { fitShell, syncShell } from './shell.js'
+import { clearHands, fitShell, syncShell } from './shell.js'
 import { castPose } from './gate-pose.js'
 import { muster, approach } from './incoming.js'
 import { GiantRig } from './rig.js'
@@ -338,10 +338,11 @@ export class Pack {
       if (t.boss) {
         if (t.attack === 'cast' && t.wind) {
           castPose(t)
-          if (t.wind >= 0.765 && !t.struck) {
-            t.struck = true
-            game.barrage.release(t)
-          }
+        }
+        clearHands(t)
+        if (t.attack === 'cast' && t.wind >= 0.765 && !t.struck) {
+          t.struck = true
+          game.barrage.release(t)
         }
         game.barrage.hold(t)
       }

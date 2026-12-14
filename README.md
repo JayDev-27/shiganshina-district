@@ -1,4 +1,8 @@
-[![Shiganshina District at the south gate](docs/banner.jpg)](https://shiganshina-district.brawlverse-rooms.workers.dev/)
+<p align="center">
+  <a href="https://shiganshina-district.brawlverse-rooms.workers.dev/">
+    <img src="crest.svg" width="116" height="120" alt="Shiganshina District crest">
+  </a>
+</p>
 
 <h1 align="center">Shiganshina District</h1>
 <p align="center"><strong>Six Scouts. Ten waves. One gate to rebuild.</strong></p>
@@ -35,6 +39,14 @@ Pick a Scout and start a hunt. Lock on, fire a cable above you, then release as 
 
 **On mobile**, rotate to landscape. Move with the left stick and drag open space to look. Tap Lock and hold L or R to swing. The gear menu adjusts button size, opacity and graphics. Start with Medium.
 
+### Mobile gameplay
+
+| ![Rin grappling towards the south gate with both hooks](docs/mobile-hooks.jpg) | ![Captain Voss jumping over Gate Street in free roam](docs/mobile-free.jpg) |
+|:---:|:---:|
+| **Hunt** · Dual hooks and target lock | **Free Roam** · Jump and boost |
+
+Captured in Chrome with an 844 × 390 landscape touch viewport.
+
 ## Run locally
 
 Use Node.js 22.12+ and a WebGL2 browser.
@@ -51,6 +63,8 @@ With Chrome installed and Vite running on port 5173, try these browser checks.
 ~~~sh
 GAME_URL=http://localhost:5173 node tests/canal.mjs
 GAME_URL=http://localhost:5173 node tests/roofs.mjs
+GAME_URL=http://localhost:5173 node tests/arm-clearance.mjs
+GAME_URL=http://localhost:5173 node tests/high-fps.mjs
 npm run hunt
 ~~~
 

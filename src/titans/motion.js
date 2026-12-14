@@ -164,12 +164,12 @@ export function articulate(r, t, dt, far) {
     arm.rotation.order = 'YXZ'
     arm.rotation.z =
       side *
-      (0.125 +
+      ((heavy ? 0.214 : 0.125) +
         0.054 * sin(breath + side) +
         0.27 * wind +
         0.255 * raise +
         0.079 * stride +
-        0.249 * injured +
+        (heavy ? 0.53 : 0.249) * injured +
         0.16 * airborne)
     arm.rotation.y =
       side * 0.14 + (lead ? (swipe ? 1.02 * load - 0.36 * hit - 0.93 * drag : -0.28 * reach) : 0.27 * hit)

@@ -1,4 +1,4 @@
-import { Matrix4 } from 'three'
+import { Matrix4, Quaternion } from 'three'
 import { vec, clamp } from '../core/math.js'
 
 // Each pool slot keeps its ten grapple groups. The Colossus additionally
@@ -45,11 +45,58 @@ export function fitShell(t) {
     add(8 + i, fingers, -0.047, -0.016, 0.065, 0.072, 0.042)
   })
 }
+const point = vec(),
+  outward = vec(),
+  direction = vec(),
+  correction = new Quaternion()
+// Resolve the palm, knuckles and lower forearm against the torso ellipsoids
+// in shoulder space. Rotate the chain as a unit to preserve the elbow bend.
+export function clearHands(t) {
+  for (let i = 0; i < 2; i++) {
+    const { arm, fore, wrist, fingers, side } = t.rig.limbs[i]
+    fore.updateMatrix()
+    wrist.updateMatrix()
+    fingers.updateMatrix()
+    for (let step = 0; step < 5; step++) {
+      arm.updateMatrix()
+      let depth = 0
+      for (const probe of t.boxes[8 + i].parts) {
+        point.copy(probe.center)
+        if (probe.bone === fingers) point.applyMatrix4(fingers.matrix)
+        if (probe.bone !== fore) point.applyMatrix4(wrist.matrix)
+        point.applyMatrix4(fore.matrix).applyMatrix4(arm.matrix)
+        for (const { center, size } of t.boxes[0].parts) {
+          const pad = probe.bone === fore ? 0.075 : 0.081
+          const x = (point.x - center.x) / (size.x + pad)
+          const y = (point.y - center.y) / (size.y + pad)
+          const z = (point.z - center.z) / (size.z + pad)
+          const d = x * x + y * y + z * z
+          if (d >= 1 || depth >= 1 - d) continue
+          depth = 1 - d
+          direction.copy(point).sub(arm.position)
+          outward.set(side * Math.max(0.6, x * side), y * 0.45, z).normalize()
+        }
+      }
+      if (!depth) break
+      outward
+        .multiplyScalar(depth * 0.26)
+        .add(direction)
+        .normalize()
+      correction.setFromUnitVectors(direction.normalize(), outward)
+      arm.quaternion.premultiply(correction)
+    }
+  }
+  t.rig.limbs[0].fore.localToWorld(t.hand.set(0, t.attack === 'cast' && t.wind ? -0.452 : -0.34, 0))
+}
+
 export function syncShell(t) {
+  let lastBone
   for (const b of t.boxes) {
     b.on = t.live
     for (const p of b.parts) {
-      p.bone.updateWorldMatrix(true, false)
+      // Several adjacent contact volumes share one moving bone.
+      if (lastBone !== p.bone) p.bone.updateWorldMatrix(true, false)
+      lastBone = p.bone
       const m = p.bone.matrixWorld
       p.pos.copy(p.center).applyMatrix4(m)
       p.r.setFromMatrixScale(m).multiply(p.size)

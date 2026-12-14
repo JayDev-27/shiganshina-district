@@ -273,6 +273,30 @@ export function water(w) {
     -26,
   )
   sheet.renderOrder = -3
+  // PlaneGeometry indexes consecutive rows from north to south. Clip
+  // against the camera planes expanded by the canal width and wave height.
+  const view = new T.Frustum(),
+    projection = new T.Matrix4()
+  function visibleWater(camera) {
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    let lo = -130,
+      hi = 78
+    for (const { normal: n, constant } of view.planes) {
+      const margin = constant - 32 * n.x + waterline * n.y + 5 * Math.abs(n.x) + 0.06 * Math.abs(n.y)
+      if (n.z > 0) lo = Math.max(lo, -margin / n.z)
+      else if (n.z < 0) hi = Math.min(hi, -margin / n.z)
+      else if (margin < 0) return false
+      if (lo > hi) return false
+    }
+    const row = 44 * 6
+    const start = Math.floor(((lo + 130) * 896) / 208)
+    const end = Math.ceil(((hi + 130) * 896) / 208)
+    sheet.geometry.setDrawRange(row * start, row * (end - start))
+    return true
+  }
   for (const [x, z, r, y] of [[0, 0, 2.78, 0.87], [0, 0, 1.42, 2.674], [0, 0, 0.88, 4.337], ...w.wells]) {
     mesh(liquid, new T.RingGeometry(0.001, r, 72, 20).rotateX(-PI / 2), pool, x, y, z)
   }
@@ -294,6 +318,7 @@ export function water(w) {
       hull.rotation.x = (h(0, -2) - h(0, 2)) * 0.25
       hull.rotation.z = (h(1, 0) - h(-1, 0)) * 0.5
     }
-    reflect(quality)
+    sheet.visible = visibleWater(w.camera)
+    reflect(sheet.visible ? quality : 0)
   }
 }

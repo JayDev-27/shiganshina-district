@@ -158,13 +158,16 @@ export function castPose(t) {
   const tangent = clamp((p - 0.635) / 0.13, 0, 1)
   const post = clamp((p - 0.765) / 0.132, 0, 1)
   const factor = 0.676 * (tangent - 1) * tangent ** 2 + 0.6864 * post * (1 - post) ** 2
-  goal.x += 7 * swing + 6 * follow + 6 * factor
+  // After release, sweep outside the rib cage before returning to rest.
+  goal.x += 7 * swing - 10 * follow + 6 * factor
   goal.z -= 18 * swing + 16 * follow + 10 * factor
   goal.y += 3 * swing - 19 * follow + 18 * factor
   goal
     .applyQuaternion(t.root.quaternion)
     .add(t.pos)
     .lerp(t.pickup, 1 - lift)
+  // Carry the stone around the flank as the trunk straightens.
+  goal.addScaledVector(vec(-1, 0, 0).applyQuaternion(t.root.quaternion), 9 * sin(Math.PI * lift) ** 2)
   const grip = smoothstep(p, 0.255, 0.327) - smoothstep(p, 0.728, 0.79)
   rig.torso.updateWorldMatrix(true, false)
   reach(rig.torso, l, goal, vec(-1, -0.28 - 0.48 * lift, 0.4 + 0.6 * swing), 0.08 + 1.21 * grip, 0.452)

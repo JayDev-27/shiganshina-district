@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { vec, cos, sin, hypot, floor } from './math.js'
 import { period } from '../materials/surfaces.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 function gable() {
@@ -21,7 +22,7 @@ const shapes = {
   round: new RoundedBoxGeometry(1, 1, 1, 1, 0.07),
   tube: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   rod: new T.CylinderGeometry(0.5, 0.5, 1, 6),
-  sphere: new T.IcosahedronGeometry(0.5, 1),
+  sphere: mergeVertices(new T.IcosahedronGeometry(0.5, 1), 1e-6),
   rock: new T.DodecahedronGeometry(0.5, 0),
   cone: new T.ConeGeometry(0.5, 1, 8),
   taper: new T.CylinderGeometry(0.38, 0.5, 1, 10),
@@ -187,6 +188,7 @@ export class Batch {
       hypot(x - this.last.x, z - this.last.z, y - this.last.y) < 8
     )
       return
+    const invalidate = force || !this.last
     this.last = {
       x,
       y,
@@ -217,21 +219,43 @@ export class Batch {
       if (!force && !level && !this.spatial) continue
       const { instanceMatrix: matrix, instanceColor: color } = m,
         finish = m.geometry.attributes.finish
-      let n = 0
+      let n = 0,
+        first = Infinity,
+        end = 0
       for (const cell of cells.values()) {
+        const previous = cell.offset
+        cell.offset = -1
         if (hypot(cell.x - x, cell.z - z, Math.max(0, y - 18)) > ranges[level] * factor + 14) continue
         if (camera && !this.frustum.intersectsBox(cell.bounds) && !mirror?.frustum.intersectsBox(cell.bounds))
           continue
+        // Retained runs already occupy the right GPU and CPU slots. A
+        // collapse or rebuild invalidates the whole cache via batch.last.
+        cell.offset = n
+        if (!invalidate && previous === n) {
+          n += cell.matrices.length / 16
+          continue
+        }
+        first = Math.min(first, n)
         matrix.array.set(cell.matrices, n * 16)
         color.array.set(cell.colors, n * 3)
         finish.array.set(cell.finishes, n * 2)
         n += cell.matrices.length / 16
+        end = n
       }
       m.count = n
       m.visible = n > 0
+      if (!end) continue
       for (const attr of [matrix, color, finish]) {
+        // Unconsumed ranges can survive a skipped draw or multiple camera
+        // updates before rendering. Merge them instead of discarding them.
+        let start = first * attr.itemSize,
+          stop = end * attr.itemSize
+        for (const range of attr.updateRanges) {
+          start = Math.min(start, range.start)
+          stop = Math.max(stop, range.start + range.count)
+        }
         attr.clearUpdateRanges()
-        attr.addUpdateRange(0, n * attr.itemSize)
+        attr.addUpdateRange(start, stop - start)
         attr.needsUpdate = true
       }
     }
