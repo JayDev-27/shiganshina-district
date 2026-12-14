@@ -105,15 +105,21 @@ async function init() {
     flow = water(w)
   let last = performance.now()
   function resize() {
-    camera.aspect = innerWidth / innerHeight
+    const aspect = fx.resize()
+    if (camera.aspect === aspect) return
+    camera.aspect = aspect
     camera.updateProjectionMatrix()
-    fx.resize()
     if (!play.ui.started) {
       titlePose()
       renderer.shadowMap.needsUpdate = true
     }
   }
+  // Rotation can happen during the asynchronous loading stages. Sample the
+  // final layout before drawing and follow canvas-only browser bar changes.
+  resize()
+  new ResizeObserver(resize).observe(renderer.domElement)
   window.addEventListener('resize', resize)
+  window.addEventListener('pageshow', resize)
   function frame(now) {
     const dt = Math.min(0.055, (now - last) * 0.001)
     last = now

@@ -128,18 +128,21 @@ export function pipeline(canvas) {
     elapsed = frames = 0
   }
   const resize = () => {
+    const width = max(1, canvas.clientWidth)
+    const height = max(1, canvas.clientHeight)
     const factor = min(
       window.devicePixelRatio * [0.69, 0.8, 1, 1.17, 2][q],
       Math.sqrt(
         ((mobile ? [0.52, 0.85, 1.22, 1.62, 2.1] : [0.78, 1.32, 2.1, 4.28, 8.2944])[q] * 1e6) /
-          (innerWidth * innerHeight),
+          (width * height),
       ),
     )
-    const x = Math.round(innerWidth * factor),
-      y = Math.round(innerHeight * factor)
-    renderer.setSize(x, y, false)
+    const x = Math.round(width * factor),
+      y = Math.round(height * factor)
+    if (canvas.width !== x || canvas.height !== y) renderer.setSize(x, y, false)
     target.setSize(Math.round(x * scale), Math.round(y * scale))
     uniforms.texel.value.set(1 / target.width, 1 / target.height)
+    return width / height
   }
   function quality(value, sun) {
     uniforms.quality.value = q = value
